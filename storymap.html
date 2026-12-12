@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapping Two Continents | Sudipta Poudel</title>
+<meta name="description" content="A story map of Sudipta Poudel's GIS, GeoAI, LiDAR and remote sensing projects, from Kathmandu to Denton, Texas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<style>
+:root{
+  --ink:#16181b; --sub:#4a4f57; --line:#dfe2e6; --bg:#f4f5f7; --card:#ffffff;
+  --accent:#7a1f2e; --accent-soft:#f6e9eb;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:400 1rem/1.65 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{display:block;max-width:100%;height:auto}
+a{color:var(--accent);font-weight:600;text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* top bar */
+.bar{position:fixed;top:0;left:0;right:0;z-index:30;height:52px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);font-size:.9rem;font-weight:500}
+.bar a{color:var(--ink);font-weight:600}
+.bar .where{color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55vw}
+.bar .prog{position:absolute;left:0;bottom:-1px;height:3px;background:var(--accent);width:0}
+
+/* map */
+#map{position:fixed;top:52px;left:0;right:0;bottom:0;z-index:0;background:#0d1b2a}
+.maplibregl-ctrl-attrib{font-size:11px}
+
+/* story column */
+.story{position:relative;z-index:10;width:min(480px,100%);margin-left:max(24px,4vw);padding:52px 0 40vh;pointer-events:none}
+.story>*{pointer-events:auto}
+.chapter{background:var(--card);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:26px 26px 24px;margin:0 0 70vh;opacity:.55;transition:opacity .4s}
+.chapter.on{opacity:1}
+.chapter .img{margin:-26px -26px 18px;border-radius:14px 14px 0 0;overflow:hidden;background:#e9ecef}
+.chapter .img img{width:100%;max-height:290px;object-fit:cover}
+.chapter .pair{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.chapter .pair img{height:200px}
+.kicker{font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.chapter h2{font-size:1.45rem;line-height:1.25;font-weight:700;letter-spacing:-.015em;margin-bottom:10px}
+.chapter p{color:#2a2d32}
+.chapter p+p{margin-top:10px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:16px}
+.facts div{background:var(--accent-soft);border-radius:8px;padding:10px 12px}
+.facts b{display:block;font-size:1.25rem;font-weight:700;color:var(--accent);line-height:1.2}
+.facts span{display:block;font-size:.78rem;line-height:1.35;color:var(--sub);margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.tags span{font-size:.78rem;font-weight:500;padding:3px 9px;border-radius:999px;background:#eef0f3;color:#33373d}
+.more{margin-top:14px;font-size:.92rem}
+.list{list-style:none;margin-top:12px}
+.list li{padding:10px 0;border-top:1px solid var(--line);font-size:.95rem;line-height:1.5}
+.list b{display:block;font-weight:600}
+.list .st{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:#fbefd9;color:#8a5a00;margin-left:4px;vertical-align:1px}
+.list .st.pp{background:#e3eef3;color:#1f4e6b}
+
+/* cover + part dividers */
+.cover{background:rgba(20,20,22,.86);color:#fff;backdrop-filter:blur(4px)}
+.cover h1{font-size:clamp(2rem,4vw,2.6rem);line-height:1.1;font-weight:700;letter-spacing:-.02em;margin:6px 0 14px}
+.cover p{color:#dcdcdc}
+.cover .kicker{color:#f2b8c1}
+.cover .by{font-size:.9rem;color:#bdbdbd;margin-top:16px}
+.cover .hint{margin-top:22px;font-size:.85rem;color:#bdbdbd}
+.part{background:var(--accent);color:#fff}
+.part .kicker{color:#f2c9cf}
+.part p{color:#f3e6e8}
+.end{background:rgba(20,20,22,.9);color:#fff}
+.end p{color:#dcdcdc}.end a{color:#f2b8c1}
+
+/* chapter index */
+.toc{position:fixed;right:16px;top:68px;z-index:20;background:rgba(255,255,255,.95);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:10px 12px;max-height:calc(100vh - 90px);overflow:auto;width:230px;font-size:.82rem}
+.toc b{display:block;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sub);margin-bottom:6px}
+.toc a{display:block;color:var(--ink);font-weight:500;padding:4px 6px;border-radius:6px;line-height:1.3}
+.toc a.on{background:var(--accent);color:#fff;text-decoration:none}
+.toc a.p{font-weight:700;margin-top:6px}
+
+.pin{width:18px;height:18px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 0 0 6px rgba(122,31,46,.35),0 4px 10px rgba(0,0,0,.4)}
+
+@media (max-width:1100px){.toc{display:none}}
+@media (max-width:760px){
+  #map{bottom:auto;height:42vh;z-index:15;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+  .story{margin:0 auto;padding:calc(42vh + 12px) 12px 30vh;width:100%}
+  .chapter{margin-bottom:28vh;opacity:1;padding:22px 20px 20px}
+  .chapter .img{margin:-22px -20px 16px}
+  .chapter h2{font-size:1.3rem}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.chapter{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="bar"><a href="index.html">&larr; Sudipta Poudel</a><span class="where" id="where">Story map</span><div class="prog" id="prog"></div></div>
+<div id="map" aria-label="Map following each project location"></div>
+<nav class="toc" id="toc"><b>Chapters</b></nav>
+
+<main class="story">
+
+<!-- COVER -->
+<section class="chapter cover" data-c="40,22" data-z="1.6" data-t="Start">
+  <div class="kicker">Story map &middot; 2020&ndash;2026</div>
+  <h1>Mapping Two Continents</h1>
+  <p>Six years of GIS, GeoAI, LiDAR and remote sensing work, from drone flights over farms in Nepal to the 3D campus of the University of North Texas.</p>
+  <p class="by">Sudipta Poudel &middot; Geomatics Engineer &middot; M.S. Geography, University of North Texas</p>
+  <p class="hint">Scroll to travel. The map follows each project.</p>
+</section>
+
+<!-- PART 1 -->
+<section class="chapter part" data-c="85.5386,27.6194" data-z="9" data-t="Part 1 · Kathmandu University" data-p="1">
+  <div class="kicker">Part 1 &middot; 2020&ndash;2025</div>
+  <h2>Kathmandu University</h2>
+  <p>B.E. in Geomatics Engineering, Dhulikhel, Nepal (CGPA 3.91). Drones, field surveys and machine learning for farms and cities.</p>
+</section>
+
+<section class="chapter" data-c="85.5386,27.6194" data-z="15" data-pitch="45" data-t="Potato yield from drones">
+  <div class="img"><img src="potato-yield-map.jpg" alt="Plot-level potato yield map from UAV imagery" loading="lazy"></div>
+  <div class="kicker">Dhulikhel, Nepal &middot; Published</div>
+  <h2>Potato yield from UAV imagery and machine learning</h2>
+  <p>RGB and multispectral drones flew a 3.7-hectare field across five growth stages. Nine ground control points were set with differential GPS, and 80 plots were harvested for ground truth. Twenty vegetation indices fed regression and seven machine learning models.</p>
+  <div class="facts"><div><b>82.6%</b><span>R&sup2;, multi-temporal regression</span></div><div><b>76.6%</b><span>R&sup2;, Gradient Boosting</span></div><div><b>80</b><span>harvested sample plots</span></div></div>
+  <div class="tags"><span>Multispectral UAV</span><span>Pix4D</span><span>DGPS</span><span>scikit-learn</span></div>
+  <p class="more"><a href="https://www.jstage.jst.go.jp/article/gisideas/2/2/2_9/_article/-char/ja/" target="_blank" rel="noopener">Read the paper (GIS-IDEAs Journal) &rarr;</a></p>
+</section>
+
+<section class="chapter" data-c="85.925,26.729" data-z="12" data-t="Rice yield, Janakpur">
+  <div class="img"><img src="rice-plots.jpg" alt="Drone view of rice plots" loading="lazy"></div>
+  <div class="kicker">Janakpur, Nepal</div>
+  <h2>Rice yield with a multispectral drone</h2>
+  <p>Planned automated flights over rice plots, built an orthomosaic, and trained machine learning models on the spectral data to predict yield before harvest.</p>
+  <div class="tags"><span>Multispectral UAV</span><span>Orthomosaic</span><span>Machine learning</span></div>
+  <p class="more"><a href="https://lnkd.in/dNv4zrtu" target="_blank" rel="noopener">Rice project &rarr;</a></p>
+</section>
+
+<section class="chapter" data-c="85.5513,27.6253" data-z="13" data-t="WASH mapping, Dhulikhel">
+  <div class="kicker">Dhulikhel Municipality &middot; 2022&ndash;2024</div>
+  <h2>WASH infrastructure mapping</h2>
+  <p>Mapped water, sanitation and hygiene infrastructure in GIS to support the municipality&rsquo;s service and asset planning.</p>
+  <div class="tags"><span>Municipal GIS</span><span>Field mapping</span></div>
+</section>
+
+<section class="chapter" data-c="85.324,27.708" data-z="11" data-t="Kathmandu heat island">
+  <div class="img"><img src="uhi.jpg" alt="Land surface temperature map of Kathmandu" loading="lazy"></div>
+  <div class="kicker">Kathmandu &middot; Published</div>
+  <h2>Urban heat island of Kathmandu</h2>
+  <p>Mapped land surface temperature from satellite imagery to show where the city runs hottest.</p>
+  <div class="tags"><span>Satellite imagery</span><span>Land surface temperature</span></div>
+  <p class="more"><a href="https://www.nepjol.info/index.php/jlmge/article/view/83220" target="_blank" rel="noopener">Read the paper &rarr;</a></p>
+</section>
+
+<!-- PART 2 -->
+<section class="chapter part" data-c="85.324,27.708" data-z="11.5" data-t="Part 2 · Kathmandu Metropolitan City" data-p="1">
+  <div class="kicker">Part 2 &middot; 2025&ndash;2026</div>
+  <h2>Kathmandu Metropolitan City</h2>
+  <p>GIS and GeoAI engineer in the city&rsquo;s IT Division: building data, web maps and field tools for a city of 32 wards.</p>
+</section>
+
+<section class="chapter" data-c="85.318,27.705" data-z="15.5" data-pitch="50" data-bearing="-20" data-t="300,000 buildings with GeoAI">
+  <div class="img pair"><img src="extract-before.jpg" alt="Imagery before extraction" loading="lazy"><img src="extract-after.jpg" alt="Buildings found by the model" loading="lazy"></div>
+  <div class="kicker">Kathmandu &middot; GeoAI</div>
+  <h2>GeoAI building extraction for a city-wide address system</h2>
+  <p>Every building needed a digital address, and hand digitizing would take far too long. High-resolution drone and satellite imagery went through CNN models (U-Net, Mask R-CNN); the masks were turned into polygons, cleaned and checked against ground truth.</p>
+  <div class="facts"><div><b>~300,000</b><span>building footprints</span></div><div><b>32</b><span>wards covered</span></div></div>
+  <div class="tags"><span>U-Net</span><span>Mask R-CNN</span><span>Drone imagery</span><span>ArcGIS Pro</span></div>
+</section>
+
+<section class="chapter" data-c="85.31,27.715" data-z="14" data-pitch="40" data-t="Drone mapping">
+  <div class="img"><img src="drone-survey.jpg" alt="Drone survey of Kathmandu" loading="lazy"></div>
+  <div class="kicker">Kathmandu &middot; UAV</div>
+  <h2>Drone mapping of the city</h2>
+  <p>Drone surveys and digital database preparation for the metropolitan city, the base layer for buildings, roads and addresses.</p>
+</section>
+
+<section class="chapter" data-c="85.33,27.712" data-z="13.5" data-t="Roads and house numbers">
+  <div class="img pair"><img src="road-extraction.jpg" alt="AI road extraction" loading="lazy"><img src="house-numbering.jpg" alt="House numbering map" loading="lazy"></div>
+  <div class="kicker">Kathmandu &middot; Addressing</div>
+  <h2>AI roads, road names and house numbers</h2>
+  <p>Extracted the road network with AI, supported road naming and route allocation, and built a metric and grid-based house-numbering system linked to roads and the city address database.</p>
+  <div class="tags"><span>GeoAI</span><span>Road network</span><span>Addressing</span></div>
+</section>
+
+<section class="chapter" data-c="85.324,27.708" data-z="12.5" data-t="KMC Geoportal and IMIS">
+  <div class="img pair"><img src="kmc-geoportal.jpg" alt="KMC Geoportal" loading="lazy"><img src="imis.jpg" alt="Integrated Municipal Information System" loading="lazy"></div>
+  <div class="kicker">Kathmandu &middot; Web GIS</div>
+  <h2>KMC Geoportal and the municipal information system</h2>
+  <p>Helped build the city&rsquo;s public geoportal: bilingual (English and Nepali), filter by ward, with land use, wards, roads and cadastral layers, each with its own transparency slider. Also worked on the front end of the Integrated Municipal Information System and its 3D building view.</p>
+  <div class="tags"><span>Leaflet</span><span>JavaScript</span><span>Bilingual UI</span></div>
+</section>
+
+<section class="chapter" data-c="85.3,27.72" data-z="15" data-t="Field data app">
+  <div class="img"><img src="data-app-map.jpg" alt="Field data collection app map" loading="lazy"></div>
+  <div class="kicker">Kathmandu &middot; Mobile GIS</div>
+  <h2>Field data collection app</h2>
+  <p>Worked on an app for collecting point, line and polygon data in the field over ward imagery, building and road layers.</p>
+</section>
+
+<section class="chapter" data-c="85.3072,27.7045" data-z="16.5" data-pitch="60" data-bearing="20" data-t="Heritage in 3D">
+  <div class="kicker">Kathmandu &middot; LiDAR</div>
+  <h2>Cultural heritage documentation with LiDAR</h2>
+  <p>Documented cultural heritage sites with LiDAR for digital twin models of the city.</p>
+  <div class="tags"><span>LiDAR</span><span>Digital twin</span><span>Heritage</span></div>
+</section>
+
+<section class="chapter" data-c="85.31,27.69" data-z="12" data-t="Floods, CCTV and waste">
+  <div class="img pair"><img src="flood-kathmandu.jpg" alt="2024 flood extent map" loading="lazy"><img src="cctv.jpg" alt="CCTV camera locations" loading="lazy"></div>
+  <div class="kicker">Kathmandu &middot; City services</div>
+  <h2>Floods, public safety and waste</h2>
+  <p>Mapped the 2024 flood extent in Kathmandu and across Nepal, mapped CCTV camera locations across the city, and allocated sites for waste disposal.</p>
+  <div class="tags"><span>Flood mapping</span><span>Public safety</span><span>Site selection</span></div>
+</section>
+
+<section class="chapter" data-c="81.43,28.35" data-z="8.5" data-t="DASTAA, NAXA">
+  <div class="img"><img src="dastaa.jpg" alt="DASTAA platform" loading="lazy"></div>
+  <div class="kicker">NAXA Pvt. Ltd. &middot; Bardiya, Nepal &amp; Karonga, Malawi</div>
+  <h2>DASTAA: data for anticipatory disaster action</h2>
+  <p>DASTAA rates households and facilities as high, medium or low risk so warnings reach the right people first. Produced AI-assisted geospatial data for multi-hazard preparedness in Barbardiya and Karonga, and coordinated DASTAA mapathons.</p>
+  <div class="tags"><span>OpenStreetMap</span><span>HOT Tasking Manager</span><span>Risk mapping</span></div>
+  <p class="more"><a href="https://dastaa.org/about" target="_blank" rel="noopener">About DASTAA &rarr;</a></p>
+</section>
+
+<!-- PART 3 -->
+<section class="chapter part" data-c="-97.1503,33.2107" data-z="9" data-t="Part 3 · University of North Texas" data-p="1">
+  <div class="kicker">Part 3 &middot; 2026&ndash;now</div>
+  <h2>University of North Texas</h2>
+  <p>M.S. Geography and Voertman-Ardoin Graduate Fellow, Denton, Texas. LiDAR, 3D and GeoAI on the campus and across Texas.</p>
+</section>
+
+<section class="chapter" data-c="-97.1503,33.2107" data-z="15.6" data-pitch="55" data-bearing="-15" data-t="SAM + LiDAR at UNT">
+  <div class="img pair"><img src="gisday-photo-only.jpg" alt="SAM detections from the photo only" loading="lazy"><img src="gisday-photo-lidar.jpg" alt="SAM detections after the LiDAR check" loading="lazy"></div>
+  <div class="kicker">UNT campus &middot; GIS Day 2026 poster</div>
+  <h2>Can a photo-trained AI read 3D data?</h2>
+  <p>Ran text-prompted Segment Anything (with Grounding DINO) on a NAIP photo and 2020 airborne LiDAR of the campus. LiDAR given as an image did not help, but LiDAR used as a 3D check removed most false alarms on parking lots and plazas.</p>
+  <div class="facts"><div><b>0.60</b><span>F1, photo only</span></div><div><b>0.21&ndash;0.34</b><span>F1, LiDAR as an image</span></div><div><b>0.71</b><span>F1, photo + LiDAR check</span></div></div>
+  <p class="more"><a href="gisday-storymap.html">Open the full GIS Day story &rarr;</a></p>
+</section>
+
+<section class="chapter" data-c="-97.148,33.212" data-z="16.3" data-pitch="62" data-bearing="30" data-t="3D buildings from LiDAR">
+  <div class="img"><img src="lidar-scene.jpg" alt="UNT LiDAR in an ArcGIS Pro 3D scene" loading="lazy"></div>
+  <div class="kicker">Denton, Texas &middot; 3D</div>
+  <h2>3D buildings from airborne LiDAR</h2>
+  <p>Turned a raw point cloud into a 3D city model: generated a DTM, extracted and regularized building footprints, and created 3D multipatch buildings with ArcGIS Pro and Python.</p>
+  <div class="tags"><span>Airborne LiDAR</span><span>ArcGIS Pro</span><span>Python</span><span>3D multipatch</span></div>
+  <p class="more" style="font-weight:400">Also in the LiDAR Lab: contributing to tree crown delineation and species mapping with SAM and SAM 2.</p>
+</section>
+
+<section class="chapter" data-c="-97.65,33.22" data-z="9.5" data-t="Redcedar encroachment">
+  <div class="img"><img src="redcedar-trend.jpg" alt="Tree cover trend and change hotspots in Wise County" loading="lazy"></div>
+  <div class="kicker">Wise County, Texas &middot; LiDAR + Landsat</div>
+  <h2>Woody and redcedar encroachment in the Cross Timbers</h2>
+  <p>NEON LiDAR canopy heights trained a Random Forest on Landsat 8/9 time series with 15 predictors, producing yearly tree cover maps from 2015 to 2024.</p>
+  <div class="facts"><div><b>0.73</b><span>test R&sup2;</span></div><div><b>28.2&rarr;30.4%</b><span>tree cover, 2015&ndash;2024</span></div><div><b>~9,600 ha</b><span>new cedar-like evergreen signal</span></div></div>
+  <div class="tags"><span>NEON LiDAR</span><span>Landsat</span><span>Google Earth Engine</span><span>Random Forest</span></div>
+</section>
+
+<section class="chapter" data-c="-98.12,28.35" data-z="8.5" data-t="Live Oak County oil">
+  <div class="img"><img src="live-oak.jpg" alt="Oil firms in Live Oak County map" loading="lazy"></div>
+  <div class="kicker">Live Oak County, Texas &middot; Cartography</div>
+  <h2>Oil firms in Live Oak County</h2>
+  <p>A graduated-symbol map of working-interest value, with the Eagle Ford Shale and a U.S. inset.</p>
+</section>
+
+<!-- PART 4 -->
+<section class="chapter part" data-c="84.1,28.3" data-z="6.2" data-t="Part 4 · Research across Nepal" data-p="1">
+  <div class="kicker">Part 4 &middot; Research</div>
+  <h2>Research across Nepal</h2>
+  <p>Hazards, cities, climate and addressing: eight manuscripts submitted to journals, two preprints, and more in progress.</p>
+</section>
+
+<section class="chapter" data-c="85.5228,27.6298" data-z="14.5" data-pitch="45" data-t="Banepa: addresses, buildings, roads">
+  <div class="img"><img src="house-addressing.jpg" alt="House numbers on a drone orthophoto of Banepa" loading="lazy"></div>
+  <div class="kicker">Banepa Municipality</div>
+  <h2>Addresses, buildings and roads from drone data</h2>
+  <ul class="list">
+    <li><b>Hybrid house addressing system <span class="st pp">Preprint</span></b>11,990 buildings on 719 roads, no repeated addresses on named roads; OSM roads cut the unnamed-road share from 42% to 15%. Corresponding author, with I. P. Dhital.</li>
+    <li><b>Pixel accuracy is not building recovery <span class="st">Submitted</span></b>Pixel IoU of 84% hid weaker object-level recovery (F1 58%, 75% after tuning).</li>
+    <li><b>Paved and unpaved road segmentation <span class="st">Submitted</span></b>F1 = 0.946, with a 78.8 km road network extracted.</li>
+  </ul>
+</section>
+
+<section class="chapter" data-c="81.43,28.4" data-z="9" data-t="Bardiya: water, floods, forests">
+  <div class="img"><img src="groundwater-zones.jpg" alt="Groundwater potential zones of Bardiya" loading="lazy"></div>
+  <div class="kicker">Bardiya District</div>
+  <h2>Water, floods and forests in Bardiya</h2>
+  <ul class="list">
+    <li><b>Groundwater potential zones</b>AHP over seven factors (CR 0.041): 43.9% of the district, 877 km&sup2;, has high or very high potential. A sensitivity study is submitted: removing rainfall changes 61% of the map.</li>
+    <li><b>Flood susceptibility and exposure <span class="st">Submitted</span></b>Four real floods mapped from Sentinel-1 radar; XGBoost and Random Forest reached AUC 0.93; about 69,400 people live in high-risk zones.</li>
+    <li><b>Forest gain without defragmentation <span class="st">Submitted</span></b>Around Bardia National Park, forest grew 10.4% from 1990 to 2024, but fragmentation did not fall.</li>
+  </ul>
+</section>
+
+<section class="chapter" data-c="84.1,28.3" data-z="6.4" data-t="Hazards nationwide">
+  <div class="kicker">Nepal &middot; Hazards</div>
+  <h2>Fire, monsoon roads and heat</h2>
+  <ul class="list">
+    <li><b>Rising pre-monsoon fire, Siwalik&ndash;Chure belt <span class="st">Submitted</span></b>Fire rose about 3% a year with 403 hot spots; XGBoost reached AUC 0.83 under 50 km spatial-block validation.</li>
+    <li><b>When the road breaks <span class="st">Submitted</span></b>A typical monsoon cuts about 43,600 more people off from a hospital within 2 hours; 50 road segments cause half the loss.</li>
+    <li><b>Heat islands in twelve cities <span class="st">Submitted</span></b>First elevation-corrected study across 12 Nepali cities; night-time heat islands rose in 8&ndash;10 of 11 cities.</li>
+  </ul>
+</section>
+
+<section class="chapter" data-c="84.1,28.3" data-z="6.4" data-t="Cities and land">
+  <div class="img"><img src="paper-cities.jpg" alt="Built-up surface 2020 by local unit across Nepal" loading="lazy"></div>
+  <div class="kicker">Nepal &middot; Urban growth</div>
+  <h2>Paper cities: municipal status and land consumption</h2>
+  <p>Built-up land grew from 759 to 1,101 km&sup2; between 2010 and 2020, at 3.7% a year against 0.9% population growth. After matching, becoming a municipality did not change the pace of land consumption.</p>
+</section>
+
+<section class="chapter" data-c="86.6,27.95" data-z="8.3" data-pitch="55" data-bearing="-10" data-t="Glaciers and climate">
+  <div class="kicker">Nepal Himalaya &middot; Climate</div>
+  <h2>Glaciers, lakes, crops and parks</h2>
+  <ul class="list">
+    <li><b>Small lakes, long reaches <span class="st pp">Preprint</span></b>Glacial lake change, outburst cascades and flood exposure, 2016&ndash;2025. <a href="https://doi.org/10.5281/zenodo.25107851" target="_blank" rel="noopener">DOI &rarr;</a></li>
+    <li><b>Where glaciers thin fastest</b>Glacier geometry, debris and snow persistence, 2000&ndash;2020; validated on held-out basins. In progress.</li>
+    <li><b>Climbing crops under CMIP6</b>By 2071&ndash;2100 (SSP5-8.5) the upper limit of suitable land rises from +385 m (maize) to +1,654 m (barley). In preparation.</li>
+    <li><b>Did protected areas avoid forest loss?</b>Core parks lost about 0.88 percentage points less forest than matched unprotected land. In preparation.</li>
+  </ul>
+</section>
+
+<!-- END -->
+<section class="chapter end" data-c="-5,30" data-z="1.8" data-t="What's next">
+  <div class="kicker">What&rsquo;s next</div>
+  <h2>From Kathmandu to Denton, and onward</h2>
+  <p>Next up: a full digital twin of the UNT campus with ArcGIS Pro, Esri GeoAI models, cloud-native imagery and the ArcGIS Maps SDK for JavaScript.</p>
+  <p class="more"><a href="index.html">Back to the portfolio &rarr;</a> &nbsp; <a href="Sudipta_Poudel_CV.pdf" target="_blank" rel="noopener">CV &rarr;</a></p>
+</section>
+
+</main>
+
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script>
+(function(){
+  var ch=[].slice.call(document.querySelectorAll('.chapter')), where=document.getElementById('where'), toc=document.getElementById('toc');
+  var small=matchMedia('(max-width:760px)').matches, still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function view(el){var c=el.dataset.c.split(',').map(Number);return {center:c,zoom:(+el.dataset.z)-(small?0.6:0),pitch:+(el.dataset.pitch||0),bearing:+(el.dataset.bearing||0),padding:small?{top:0,bottom:0,left:0,right:0}:{top:0,bottom:0,left:Math.min(560,innerWidth*0.4),right:innerWidth>1100?250:0}}}
+
+  // chapter index
+  ch.forEach(function(el,i){el.id='ch'+i;var a=document.createElement('a');a.href='#ch'+i;a.textContent=el.dataset.t;if(el.dataset.p)a.className='p';toc.appendChild(a);el._a=a});
+
+  // map
+  var map=null, pin=null;
+  if(window.maplibregl){
+    var SAT={version:8,sources:{img:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Imagery &copy; Esri, Maxar, Earthstar Geographics'},
+      lbl:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19}},
+      layers:[{id:'img',type:'raster',source:'img'},{id:'lbl',type:'raster',source:'lbl'}]};
+    var v0=view(ch[0]);
+    map=new maplibregl.Map({container:'map',style:SAT,center:v0.center,zoom:v0.zoom,interactive:false,attributionControl:{compact:true}});
+    var feats=ch.filter(function(e){return !e.classList.contains('cover')&&!e.classList.contains('end')&&!e.dataset.p}).map(function(e){return {type:'Feature',geometry:{type:'Point',coordinates:e.dataset.c.split(',').map(Number)}}});
+    map.on('load',function(){
+      map.addSource('pts',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
+      map.addLayer({id:'pts',type:'circle',source:'pts',paint:{'circle-radius':5,'circle-color':'#ffffff','circle-stroke-color':'#7a1f2e','circle-stroke-width':2,'circle-opacity':.9}});
+    });
+    var d=document.createElement('div');d.className='pin';
+    pin=new maplibregl.Marker({element:d});
+  }
+
+  var cur=-1;
+  function go(i){
+    if(i===cur)return;cur=i;var el=ch[i];
+    ch.forEach(function(e){e.classList.toggle('on',e===el);e._a.classList.toggle('on',e===el)});
+    where.textContent=el.dataset.t;
+    if(!map)return;
+    var v=view(el);
+    if(still)map.jumpTo(v);else map.flyTo(Object.assign(v,{duration:2600,essential:true}));
+    if(el.classList.contains('cover')||el.classList.contains('end')||el.dataset.p)pin.remove();else pin.setLngLat(v.center).addTo(map);
+  }
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)go(ch.indexOf(e.target))})},{rootMargin:'-45% 0px -50% 0px'});
+    ch.forEach(function(e){io.observe(e)});
+  }
+  go(0);
+
+  var pb=document.getElementById('prog');
+  addEventListener('scroll',function(){var h=document.documentElement;pb.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%'},{passive:true});
+})();
+</script>
+</body>
+</html>
